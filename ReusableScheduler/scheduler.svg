@@ -1,0 +1,174 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 500" width="100%" height="auto" style="background:#0d1117;border-radius:12px;font-family:&#39;PingFang SC&#39;,&#39;Microsoft YaHei&#39;,-apple-system,BlinkMacSystemFont,sans-serif;">
+  <defs>
+    
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#58a6ff" />
+    </marker>
+    <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#3fb950" />
+    </marker>
+    <marker id="arr-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#f85149" />
+    </marker>
+    
+    <filter id="glow-gold" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="3.5" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+    <filter id="glow-red" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="4" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+  </defs>
+
+  
+  <text x="28" y="36" fill="#f0f6fc" font-size="20" font-weight="700">ReusableScheduler 前后台解耦调度机制演示</text>
+  <text x="28" y="58" fill="#8b949e" font-size="13">定时器中断仅负责“投币记账”，主循环通过临界区安全“取币干活”，满载自动记录丢帧</text>
+
+  
+  <rect x="28" y="76" width="844" height="106" rx="10" fill="#161b22" stroke="#30363d" stroke-width="1.5" />
+  <rect x="28" y="76" width="190" height="28" rx="6" fill="#1f6feb" />
+  <text x="123" y="95" fill="#ffffff" font-size="13" font-weight="700" text-anchor="middle">① 硬件定时器中断 (ISR)</text>
+  <text x="232" y="95" fill="#79c0ff" font-size="12" font-family="monospace">Scheduler_OnBaseTick() —— 极简执行，严禁在此跑业务逻辑</text>
+
+  
+  <circle cx="68" cy="140" r="14" fill="#1f6feb" opacity="0.3">
+    <animate attributeName="r" values="12;20;12" dur="1.5s" repeatCount="indefinite" />
+    <animate attributeName="opacity" values="0.8;0.1;0.8" dur="1.5s" repeatCount="indefinite" />
+  </circle>
+  <circle cx="68" cy="140" r="8" fill="#58a6ff" />
+  <text x="68" y="170" fill="#8b949e" font-size="11" text-anchor="middle">硬件节拍脉冲</text>
+
+  
+  <text x="125" y="126" fill="#c9d1d9" font-size="12" font-weight="600">任务周期计时器 (elapsed_ticks 累加至 period_ticks)</text>
+  <rect x="125" y="134" width="380" height="22" rx="6" fill="#0d1117" stroke="#30363d" stroke-width="1.5" />
+  
+  <rect x="128" y="137" width="0" height="16" rx="4" fill="#58a6ff">
+    <animate attributeName="width" values="0;374;0;0;374;0;0;374;0;0;374;0" keyTimes="0;0.16;0.17;0.21;0.37;0.38;0.42;0.58;0.59;0.63;0.79;1" dur="12s" repeatCount="indefinite" />
+  </rect>
+  
+  <text x="520" y="150" fill="#d29922" font-size="13" font-weight="700" opacity="0">
+    ⚡ 周期到达！清零并投出令牌 (+1)
+    <animate attributeName="opacity" values="0;0;1;1;0;0;1;1;0;0;1;1;0;0;1;1;0" keyTimes="0;0.15;0.17;0.22;0.24;0.36;0.38;0.43;0.45;0.57;0.59;0.64;0.66;0.78;0.80;0.85;1" dur="12s" repeatCount="indefinite" />
+  </text>
+
+  
+  
+  <path d="M 380 182 L 380 228" stroke="#d29922" stroke-width="3" stroke-dasharray="4,4" marker-end="url(#arr-blue)" />
+  <text x="392" y="210" fill="#d29922" font-size="12" font-weight="600">中断投币 (pending++)</text>
+
+  
+  <rect x="285" y="234" width="190" height="195" rx="10" fill="#161b22" stroke="#d29922" stroke-width="2" />
+  <rect x="285" y="234" width="190" height="30" rx="8" fill="#3b2e13" />
+  <text x="380" y="254" fill="#f2cc60" font-size="13" font-weight="700" text-anchor="middle">② 待执行令牌桶 (pending)</text>
+  <text x="380" y="280" fill="#8b949e" font-size="11" text-anchor="middle">uint8_t 饱和计数器 (上限 255)</text>
+
+  
+  <rect x="305" y="376" width="150" height="38" rx="6" fill="#0d1117" stroke="#30363d" stroke-dasharray="3,3" />
+  <text x="380" y="399" fill="#484f58" font-size="11" text-anchor="middle">槽位 1 (待消费)</text>
+
+  <rect x="305" y="332" width="150" height="38" rx="6" fill="#0d1117" stroke="#30363d" stroke-dasharray="3,3" />
+  <text x="380" y="355" fill="#484f58" font-size="11" text-anchor="middle">槽位 2 (排队积压)</text>
+
+  <rect x="305" y="288" width="150" height="38" rx="6" fill="#0d1117" stroke="#f85149" stroke-opacity="0.5" stroke-dasharray="3,3" />
+  <text x="380" y="311" fill="#8b949e" font-size="11" text-anchor="middle">槽位 MAX (255 满载警戒线)</text>
+
+  
+  <g opacity="0" filter="url(#glow-gold)">
+    <rect x="309" y="379" width="142" height="32" rx="5" fill="#d29922" />
+    <text x="380" y="399" fill="#0d1117" font-size="12" font-weight="700" text-anchor="middle">🪙 任务令牌 #1</text>
+    <animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.16;0.18;0.28;0.30;1" dur="12s" repeatCount="indefinite" />
+  </g>
+
+  
+  <g opacity="0" filter="url(#glow-gold)">
+    <rect x="309" y="379" width="142" height="32" rx="5" fill="#d29922" />
+    <text x="380" y="399" fill="#0d1117" font-size="12" font-weight="700" text-anchor="middle">🪙 任务令牌 #2 (积压)</text>
+    <animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.37;0.39;0.86;0.88;1" dur="12s" repeatCount="indefinite" />
+  </g>
+
+  
+  <g opacity="0" filter="url(#glow-gold)">
+    <rect x="309" y="335" width="142" height="32" rx="5" fill="#e3b341" />
+    <text x="380" y="355" fill="#0d1117" font-size="12" font-weight="700" text-anchor="middle">🪙 任务令牌 #3 (积压)</text>
+    <animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.58;0.60;0.92;0.94;1" dur="12s" repeatCount="indefinite" />
+  </g>
+
+  
+  <g opacity="0">
+    <rect x="309" y="291" width="142" height="32" rx="5" fill="#da3633" />
+    <text x="380" y="311" fill="#ffffff" font-size="12" font-weight="700" text-anchor="middle">⚠️ 桶已满 (pending=255)</text>
+    <animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.59;0.61;0.86;0.88;1" dur="12s" repeatCount="indefinite" />
+  </g>
+
+  
+  
+  <path d="M 475 360 L 555 360" stroke="#3fb950" stroke-width="3" marker-end="url(#arr-green)" />
+  <text x="515" y="348" fill="#3fb950" font-size="11" font-weight="700" text-anchor="middle">取走 1 枚</text>
+
+  
+  <rect x="565" y="234" width="307" height="195" rx="10" fill="#161b22" stroke="#3fb950" stroke-width="2" />
+  <rect x="565" y="234" width="307" height="30" rx="8" fill="#132e1e" />
+  <text x="718" y="254" fill="#56d364" font-size="13" font-weight="700" text-anchor="middle">③ 主循环消费执行 (Main Loop)</text>
+
+  
+  <rect x="583" y="278" width="271" height="62" rx="6" fill="#0d1117" stroke="#3fb950" stroke-width="1.5" stroke-dasharray="5,3">
+    <animate attributeName="fill" values="#0d1117;#0d1117;#132e1e;#0d1117;#0d1117;#132e1e;#0d1117" keyTimes="0;0.27;0.30;0.34;0.85;0.88;1" dur="12s" repeatCount="indefinite" />
+  </rect>
+  <text x="595" y="298" fill="#3fb950" font-size="12" font-weight="700">🔒 临界区保护门 (Scheduler_Take)</text>
+  <text x="595" y="316" fill="#c9d1d9" font-size="11" font-family="monospace">关中断 → pending-- → 开中断</text>
+  <text x="595" y="332" fill="#8b949e" font-size="10">防止主循环减1与中断加1发生读写冲突</text>
+
+  
+  <rect x="583" y="352" width="271" height="62" rx="6" fill="#0d1117" stroke="#30363d" stroke-width="1.5" />
+  
+  <g opacity="1">
+    <text x="595" y="374" fill="#56d364" font-size="12" font-weight="700">✅ 状态：空闲轮询 / 正在执行任务回调</text>
+    <text x="595" y="394" fill="#8b949e" font-size="11" font-family="monospace">if (Scheduler_Take(ID)) Run_Task();</text>
+    <animate attributeName="opacity" values="1;1;0;0;1;1" keyTimes="0;0.36;0.38;0.83;0.85;1" dur="12s" repeatCount="indefinite" />
+  </g>
+  
+  <g opacity="0">
+    <text x="595" y="374" fill="#d29922" font-size="12" font-weight="700">⏳ 状态：CPU 正在处理耗时操作 (阻塞中)</text>
+    <text x="595" y="394" fill="#8b949e" font-size="11">暂时无暇调用 Take()，令牌在桶内安全排队</text>
+    <animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.36;0.38;0.83;0.85;1" dur="12s" repeatCount="indefinite" />
+  </g>
+
+  
+  
+  <path d="M 285 305 L 222 305" stroke="#f85149" stroke-width="2.5" stroke-dasharray="4,3" marker-end="url(#arr-red)">
+    <animate attributeName="opacity" values="0.2;0.2;1;1;0.2;0.2" keyTimes="0;0.78;0.80;0.86;0.88;1" dur="12s" repeatCount="indefinite" />
+  </path>
+  <text x="254" y="294" fill="#f85149" font-size="11" font-weight="700" text-anchor="middle">桶满拒收!</text>
+
+  
+  <rect x="28" y="234" width="186" height="195" rx="10" fill="#161b22" stroke="#f85149" stroke-width="1.5">
+    <animate attributeName="fill" values="#161b22;#161b22;#381316;#161b22;#161b22" keyTimes="0;0.78;0.81;0.87;1" dur="12s" repeatCount="indefinite" />
+  </rect>
+  <rect x="28" y="234" width="186" height="30" rx="8" fill="#3d1418" />
+  <text x="121" y="254" fill="#ff7b72" font-size="13" font-weight="700" text-anchor="middle">④ 丢帧过载统计</text>
+
+  <text x="121" y="286" fill="#c9d1d9" font-size="12" font-weight="600" text-anchor="middle">s_missed_count++</text>
+  <text x="121" y="308" fill="#8b949e" font-size="11" text-anchor="middle">当 pending 已达 255 上限</text>
+  <text x="121" y="325" fill="#8b949e" font-size="11" text-anchor="middle">新触发不再覆盖旧计数</text>
+  <text x="121" y="342" fill="#8b949e" font-size="11" text-anchor="middle">而是转为记录丢帧次数</text>
+
+  
+  <rect x="44" y="362" width="154" height="48" rx="6" fill="#0d1117" stroke="#f85149" stroke-width="1.2" />
+  <text x="121" y="382" fill="#ff7b72" font-size="12" font-weight="700" text-anchor="middle">
+    过载次数: 0
+    <animate attributeName="opacity" values="1;1;0;0" keyTimes="0;0.79;0.80;1" dur="12s" repeatCount="indefinite" />
+  </text>
+  <text x="121" y="382" fill="#ff7b72" font-size="13" font-weight="700" text-anchor="middle" opacity="0" filter="url(#glow-red)">
+    🚨 过载次数: +1 !
+    <animate attributeName="opacity" values="0;0;1;1" keyTimes="0;0.79;0.80;1" dur="12s" repeatCount="indefinite" />
+  </text>
+  <text x="121" y="400" fill="#8b949e" font-size="10" text-anchor="middle">Scheduler_GetMissedCount()</text>
+
+  
+  <rect x="28" y="444" width="844" height="38" rx="6" fill="#161b22" stroke="#30363d" />
+  <text x="44" y="468" fill="#58a6ff" font-size="12" font-weight="700">🎬 动画剧情：</text>
+  <text x="130" y="468" fill="#c9d1d9" font-size="12">
+    [0~3.5s] 正常节拍：中断投币 #1 → 主循环开闸取走执行  |  [4.5~10s] 模拟主循环阻塞：令牌 #2/#3 积压至 255 满载 → 第 4 次触发溢出报警  |  [10.5s] 恢复消费
+  </text>
+</svg>
