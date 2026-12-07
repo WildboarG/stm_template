@@ -8,6 +8,7 @@
 | ------------------------------------------------------------ | ------------------------------------ | ---------------------------------------------------- | ---------------------- |
 | [**ReusableScheduler**](https://gemini.google.com/u/1/app/58b4eeabc695e150#1-reusablescheduler-轻量级前后台时间片调度器) | 中断打点计数 + 主循环临界区原子消费  | 多周期定时任务解耦、防中断阻塞、过载丢帧监控         | `./ReusableScheduler/` |
 | [**SerialDmaRing**](https://gemini.google.com/u/1/app/58b4eeabc695e150#2-serialdmaring-串口循环-dma-无空闲中断环形接收器) | 循环 DMA 硬件写入 + 主循环双指针追逐 | 高吞吐串口通信、无 `IDLE` 中断兼容场景、总线错误自愈 | `./SerialDmaRing/`     |
+| [**LiteRtt**](./LiteRtt/README.md)                         | 固件端双通道 RTT + SWD-to-TCP 分流    | 日志输出、浮点/定点波形、无需串口的在线调试         | `./LiteRtt/`           |
 | *(持续扩展中...)*                                            | 更多外设驱动与中间件模板规划中       | SPI/I2C 异步状态机、软件定时器、Flash 参数存储等     | —                      |
 
 ## 1. ReusableScheduler —— 轻量级前后台时间片调度器
@@ -51,6 +52,29 @@
 - `SerialDmaRing_Start()`：绑定串口句柄、外部静态缓冲区与字节处理回调，启动循环 DMA。
 - `SerialDmaRing_Poll()`：在主循环中定期调用，消费当前所有已到达的字节。
 - `SerialDmaRing_Recover()`：挂载至 `HAL_UART_ErrorCallback()` 中实现总线异常无感恢复。
+
+
+## 3. LiteRtt —— 最小化 SWD RTT 日志与波形通道
+
+### 设计理念
+
+`LiteRtt` 用目标板普通 SRAM 保存两个兼容 SEGGER RTT 布局的上行环形缓冲区：Channel 0 用于文本日志，Channel 1 用于浮点或定点波形。宿主机通过 pyOCD 扫描 RTT 控制块并读取数据，不占用串口外设。
+
+- **固件端**：提供零 `stdio` 日志接口、浮点 `JustFloat` 波形接口和 int16 定点波形接口。
+- **主机端**：通过 SWD 周期读取双通道环形缓冲区；波形转发到本地 9090 端口，日志转发到本地 9091 端口。
+- **分离策略**：日志和波形可独立连接 TCP 客户端，互不影响应用中的串口资源。
+
+### 工作原理动画
+
+![](./LiteRtt/lite_rtt.svg)
+### 核心接口速览
+
+- `LiteRTT_WriteStr()` / `LiteRTT_WriteInt()` / `LiteRTT_WriteHex()`：写入日志 Channel 0。
+- `LiteRTT_WriteWave(...)`：写入 1 到 8 路浮点波形 Channel 1。
+- `LiteRTT_WriteI16(...)`：写入 1 到 8 路 int16 定点波形 Channel 1。
+- `lite_rtt.py`：启动 SWD 扫描、pyOCD 读回、JustFloat 转换与 TCP 分流。
+
+完整接入步骤、参数说明和限制见 [LiteRtt 模块说明](./LiteRtt/README.md)。
 
 
 
